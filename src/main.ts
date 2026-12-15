@@ -18,7 +18,12 @@ async function bootstrap() {
     .map( origin => origin.trim() )
     .filter( Boolean );
 
-  app.enableCors({ origin: corsOrigins });
+  app.enableCors({
+    origin: corsOrigins,
+    // El total del catálogo viaja en este header: sin exponerlo,
+    // el navegador no deja leerlo desde otro origen.
+    exposedHeaders: ['X-Total-Count'],
+  });
 
   app.useGlobalPipes(
     new ValidationPipe({

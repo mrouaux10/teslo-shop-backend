@@ -1,11 +1,13 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ParseUUIDPipe, Query, Res } from '@nestjs/common';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
+
+import { Response } from 'express';
 
 import { Product } from './entities/product.entity';
 import { ProductsService } from './products.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
-import { PaginationDto } from './../common/dtos/pagination.dto';
+import { FilterProductsDto } from './dto/filter-products.dto';
 
 import { Auth, GetUser } from '../auth/decorators';
 import { User } from '../auth/entities/user.entity';
@@ -29,9 +31,27 @@ export class ProductsController {
   }
 
   @Get()
-  findAll( @Query() paginationDto:PaginationDto ) {
-    // console.log(paginationDto)
-    return this.productsService.findAll( paginationDto );
+  @ApiResponse({
+    status: 200,
+    description: 'One page of products',
+    headers: {
+      'X-Total-Count': {
+        description: 'How many products match the filter, across all pages',
+        schema: { type: 'integer' },
+      },
+    },
+  })
+  async findAll(
+    @Query() filterProductsDto: FilterProductsDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { products, total } = await this.productsService.findAll( filterProductsDto );
+
+    // El cuerpo sigue siendo el array de siempre: el total va en un header
+    // para no romper a quien ya consume la API.
+    res.setHeader( 'X-Total-Count', total );
+
+    return products;
   }
 
   @Get(':term')

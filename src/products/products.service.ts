@@ -4,7 +4,7 @@ import { DataSource, Repository } from 'typeorm';
 
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
-import { PaginationDto } from 'src/common/dtos/pagination.dto';
+import { FilterProductsDto } from './dto/filter-products.dto';
 
 import { validate as isUUID } from 'uuid';
 import { ProductImage, Product } from './entities';
@@ -52,23 +52,30 @@ export class ProductsService {
   }
 
 
-  async findAll( paginationDto: PaginationDto ) {
+  async findAll( filterProductsDto: FilterProductsDto ) {
 
-    const { limit = 10, offset = 0 } = paginationDto;
+    const { limit = 10, offset = 0, gender } = filterProductsDto;
 
-    const products = await this.productRepository.find({
+    const [ products, total ] = await this.productRepository.findAndCount({
+      where: gender ? { gender } : {},
       take: limit,
       skip: offset,
+      // Sin un orden fijo, Postgres devuelve las filas en cualquier orden
+      // y una página puede repetir o saltear productos de otra.
+      order: { title: 'ASC' },
       relations: {
         images: true,
       }
     })
 
     // El catálogo es público: no devuelve los datos del usuario que creó cada producto.
-    return products.map( ({ images, user, ...product }) => ({
-      ...product,
-      images: images.map( img => img.url )
-    }))
+    return {
+      products: products.map( ({ images, user, ...product }) => ({
+        ...product,
+        images: images.map( img => img.url )
+      })),
+      total,
+    };
   }
 
   async findOne( term: string ) {
