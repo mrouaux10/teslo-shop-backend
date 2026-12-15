@@ -64,9 +64,10 @@ export class ProductsService {
       }
     })
 
-    return products.map( ( product ) => ({
+    // El catálogo es público: no devuelve los datos del usuario que creó cada producto.
+    return products.map( ({ images, user, ...product }) => ({
       ...product,
-      images: product.images.map( img => img.url )
+      images: images.map( img => img.url )
     }))
   }
 
@@ -95,7 +96,7 @@ export class ProductsService {
   }
 
   async findOnePlain( term: string ) {
-    const { images = [], ...rest } = await this.findOne( term );
+    const { images = [], user, ...rest } = await this.findOne( term );
     return {
       ...rest,
       images: images.map( image => image.url )
