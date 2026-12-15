@@ -1,5 +1,3 @@
-import * as bcrypt from 'bcrypt';
-
 interface SeedProduct {
     description: string;
     images: string[];
@@ -19,8 +17,8 @@ type ValidTypes = 'shirts'|'pants'|'hoodies'|'hats';
 interface SeedUser {
     email:    string;
     fullName: string;
-    password: string;
-    roles:     string[];
+    roles:    string[];
+    passwordVariable: 'SEED_ADMIN_PASSWORD' | 'SEED_DEMO_PASSWORD';
 }
 
 
@@ -36,14 +34,14 @@ export const initialData: SeedData = {
         {
             email: 'test1@google.com',
             fullName: 'Test One',
-            password: bcrypt.hashSync( 'Abc123', 10 ),
-            roles: ['admin']
+            roles: ['admin'],
+            passwordVariable: 'SEED_ADMIN_PASSWORD',
         },
         {
-            email: 'test2@google.com',
-            fullName: 'Test Two',
-            password: bcrypt.hashSync( 'Abc123', 10 ),
-            roles: ['user','super']
+            email: 'demo@google.com',
+            fullName: 'Demo User',
+            roles: ['user'],
+            passwordVariable: 'SEED_DEMO_PASSWORD',
         }
     ],
 
