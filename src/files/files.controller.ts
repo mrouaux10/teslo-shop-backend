@@ -8,6 +8,7 @@ import { diskStorage } from 'multer';
 import { FilesService } from './files.service';
 
 import { fileFilter, fileNamer } from './helpers';
+import { Auth } from '../auth/decorators';
 
 @ApiTags('Files - Get and Upload')
 @Controller('files')
@@ -31,9 +32,10 @@ export class FilesController {
 
 
   @Post('product')
+  @Auth()
   @UseInterceptors( FileInterceptor('file', {
     fileFilter: fileFilter,
-    // limits: { fileSize: 1000 }
+    limits: { fileSize: 2 * 1024 * 1024 }, // 2 MB
     storage: diskStorage({
       destination: './static/products',
       filename: fileNamer
