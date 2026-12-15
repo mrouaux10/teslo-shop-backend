@@ -10,6 +10,16 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api');
 
+  // Orígenes que pueden llamar a la API desde un navegador, separados por coma
+  // (por ejemplo, el frontend en Netlify y el de desarrollo).
+  // Sin la variable no se habilita ninguno: un deploy sin configurar queda cerrado, no abierto a todos.
+  const corsOrigins = ( process.env.CORS_ORIGINS ?? '' )
+    .split(',')
+    .map( origin => origin.trim() )
+    .filter( Boolean );
+
+  app.enableCors({ origin: corsOrigins });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

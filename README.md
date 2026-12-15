@@ -8,7 +8,7 @@
 1. Clonar proyecto
 2. ```yarn install```
 3. Clonar el archivo ```.env.template``` y renombrarlo a ```.env```
-4. Cambiar las variables de entorno (```SEED_ADMIN_PASSWORD``` y ```SEED_DEMO_PASSWORD``` son las contraseñas de los usuarios que crea el seed)
+4. Cambiar las variables de entorno (```SEED_ADMIN_PASSWORD``` y ```SEED_DEMO_PASSWORD``` son las contraseñas de los usuarios que crea el seed; ```CORS_ORIGINS``` son los orígenes del frontend que pueden llamar a la API, separados por coma)
 5. Levantar la base de datos
 ```
 docker-compose up -d
