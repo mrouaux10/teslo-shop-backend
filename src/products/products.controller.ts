@@ -11,7 +11,6 @@ import { FilterProductsDto } from './dto/filter-products.dto';
 
 import { Auth, GetUser } from '../auth/decorators';
 import { User } from '../auth/entities/user.entity';
-import { ValidRoles } from '../auth/interfaces';
 
 @ApiTags('Products')
 @Controller('products')
@@ -59,8 +58,9 @@ export class ProductsController {
     return this.productsService.findOnePlain( term );
   }
 
+  // Editar y borrar piden sesión; el servicio verifica que sea el dueño o un admin
   @Patch(':id')
-  @Auth( ValidRoles.admin )
+  @Auth()
   update(
     @Param('id', ParseUUIDPipe ) id: string, 
     @Body() updateProductDto: UpdateProductDto,
@@ -70,8 +70,11 @@ export class ProductsController {
   }
 
   @Delete(':id')
-  @Auth( ValidRoles.admin )
-  remove(@Param('id', ParseUUIDPipe ) id: string) {
-    return this.productsService.remove( id );
+  @Auth()
+  remove(
+    @Param('id', ParseUUIDPipe ) id: string,
+    @GetUser() user: User,
+  ) {
+    return this.productsService.remove( id, user );
   }
 }

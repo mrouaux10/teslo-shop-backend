@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 
@@ -9,6 +9,7 @@ import { FilterProductsDto } from './dto/filter-products.dto';
 import { validate as isUUID } from 'uuid';
 import { ProductImage, Product } from './entities';
 import { User } from '../auth/entities/user.entity';
+import { ValidRoles } from '../auth/interfaces';
 
 @Injectable()
 export class ProductsService {
@@ -68,11 +69,13 @@ export class ProductsService {
       }
     })
 
-    // El catálogo es público: no devuelve los datos del usuario que creó cada producto.
+    // El catálogo es público: del usuario que creó cada producto solo devuelve el id,
+    // para que el front sepa si puede editarlo.
     return {
       products: products.map( ({ images, user, ...product }) => ({
         ...product,
-        images: images.map( img => img.url )
+        images: images.map( img => img.url ),
+        userId: user?.id,
       })),
       total,
     };
@@ -92,6 +95,7 @@ export class ProductsService {
           slug: term.toLowerCase(),
         })
         .leftJoinAndSelect('prod.images','prodImages')
+        .leftJoinAndSelect('prod.user','prodUser')
         .getOne();
     }
 
@@ -106,13 +110,16 @@ export class ProductsService {
     const { images = [], user, ...rest } = await this.findOne( term );
     return {
       ...rest,
-      images: images.map( image => image.url )
+      images: images.map( image => image.url ),
+      userId: user?.id,
     }
   }
 
 
 
   async update( id: string, updateProductDto: UpdateProductDto, user: User ) {
+
+    this.checkOwnerOrAdmin( await this.findOne( id ), user );
 
     const { images, ...toUpdate } = updateProductDto;
 
@@ -137,8 +144,7 @@ export class ProductsService {
       }
       
       // await this.productRepository.save( product );
-      product.user = user;
-      
+      // El dueño no cambia: aunque lo edite un admin, sigue siendo de quien lo creó
       await queryRunner.manager.save( product );
 
       await queryRunner.commitTransaction();
@@ -155,10 +161,19 @@ export class ProductsService {
 
   }
 
-  async remove(id: string) {
+  async remove( id: string, user: User ) {
     const product = await this.findOne( id );
+    this.checkOwnerOrAdmin( product, user );
     await this.productRepository.remove( product );
-    
+  }
+
+  // Solo quien creó el producto o un admin pueden editarlo o borrarlo
+  private checkOwnerOrAdmin( product: Product, user: User ) {
+    const isOwner = product.user?.id === user.id;
+    const isAdmin = user.roles.includes( ValidRoles.admin );
+
+    if ( !isOwner && !isAdmin )
+      throw new ForbiddenException('Only the user who created this product or an admin can change it');
   }
 
 
